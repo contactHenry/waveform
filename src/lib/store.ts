@@ -4,6 +4,7 @@ import { persist } from "zustand/middleware";
 import type { BrandKit, Project, Ratio, TemplateId } from "./types";
 import type { PlatformId } from "@/components/brand/platform-icons";
 import { uid } from "./utils";
+import { FREE_PLAN, type Plan } from "./plan";
 
 export const FREE_EXPORTS = 5;
 
@@ -24,6 +25,8 @@ interface State {
   brand: BrandKit;
   projects: Project[];
   exportsUsed: number;
+  /** Set by billing once checkout is connected; every account starts on Free. */
+  plan: Plan;
   settings: Settings;
   setHydrated: () => void;
   signUp: (email: string, name?: string) => void;
@@ -58,6 +61,7 @@ export const useStore = create<State>()(
       brand: { showName: "", handle: "", color: "#ff4f1a", font: "DM Sans", captionStyle: "karaoke" },
       projects: [],
       exportsUsed: 0,
+      plan: FREE_PLAN,
       settings: {
         notifications: defaultNotifications,
         quietHours: true,

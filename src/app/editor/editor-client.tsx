@@ -23,6 +23,7 @@ import {
 } from "@/components/icons";
 import { Switch } from "@/components/ui/switch";
 import { getBuffer } from "@/lib/buffer-cache";
+import { watermarkRequired } from "@/lib/plan";
 import { rmsSeries, snapToPause } from "@/lib/moments";
 import { FADE_IN, FADE_OUT } from "@/lib/export";
 import { deleteAudio } from "@/lib/audio-db";
@@ -86,6 +87,7 @@ function Editor({ project }: { project: Project }) {
   const router = useRouter();
   const brand = useStore((s) => s.brand);
   const user = useStore((s) => s.user);
+  const markOn = useStore((s) => watermarkRequired(s.plan));
   const updateProject = useStore((s) => s.updateProject);
   const duplicate = useStore((s) => s.duplicateProject);
   const remove = useStore((s) => s.deleteProject);
@@ -240,7 +242,7 @@ function Editor({ project }: { project: Project }) {
           <div className="relative flex min-h-0 flex-1 flex-col items-center gap-4 px-4 pb-3 pt-4 md:px-6">
             <div className="hidden md:block">{ratioControl}</div>
             <div className="min-h-0 w-full flex-1 [&_canvas]:rounded-lg [&_canvas]:shadow-lg">
-              <AudiogramCanvas project={project} brand={brand} t={player.t} peaks={clipPeaks} level={level} watermark />
+              <AudiogramCanvas project={project} brand={brand} t={player.t} peaks={clipPeaks} level={level} watermark={markOn} />
             </div>
             {audioErr && <div className="absolute inset-x-6 top-16 mx-auto flex max-w-lg items-center gap-2 rounded-lg border bg-background p-3 text-sm shadow-md"><WarningCircle size={18} className="shrink-0 text-destructive" />{audioErr}</div>}
             {!buffer && !audioErr && <div className="absolute left-1/2 top-16 -translate-x-1/2 rounded-full border bg-background px-3 py-1 text-xs text-muted-foreground shadow-sm">Loading audio…</div>}
@@ -282,8 +284,8 @@ function Editor({ project }: { project: Project }) {
       </div>
       <ExportDialog open={exportOpen} onOpenChange={setExportOpen} project={project} buffer={buffer} />
       <Dialog open={previewOpen} onOpenChange={(o) => { setPreviewOpen(o); if (!o) player.pause(); }}>
-        <DialogContent title="Preview" description={`${project.ratio} · ${formatTime(player.dur, true)} · watermark shows on the Free plan`} className="h-[min(92dvh,900px)] max-w-[min(92vw,1100px)] grid-rows-[auto_minmax(0,1fr)_auto]">
-          <div className="min-h-0 [&_canvas]:rounded-lg [&_canvas]:shadow-lg"><AudiogramCanvas project={project} brand={brand} t={player.t} peaks={clipPeaks} level={level} watermark /></div>
+        <DialogContent title="Preview" description={`${project.ratio} · ${formatTime(player.dur, true)} ${markOn ? " · watermark shows until you’re on a paid plan" : ""}`} className="h-[min(92dvh,900px)] max-w-[min(92vw,1100px)] grid-rows-[auto_minmax(0,1fr)_auto]">
+          <div className="min-h-0 [&_canvas]:rounded-lg [&_canvas]:shadow-lg"><AudiogramCanvas project={project} brand={brand} t={player.t} peaks={clipPeaks} level={level} watermark={markOn} /></div>
           <div className="flex items-center justify-center gap-4">
             <Button size="icon" className="size-10 rounded-full" onClick={player.toggle} aria-label={player.playing ? "Pause" : "Play"}>{player.playing ? <Pause weight="fill" /> : <Play weight="fill" />}</Button>
             <span className="font-mono text-sm tabular-nums">{formatTime(player.t, true)} <span className="text-muted-foreground">/ {formatTime(player.dur, true)}</span></span>

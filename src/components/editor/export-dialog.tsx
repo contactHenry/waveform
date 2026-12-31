@@ -13,6 +13,7 @@ import { downloadBlob, exportMp4, exportSupported } from "@/lib/export";
 import { saveExport } from "@/lib/audio-db";
 import { toSrt } from "@/lib/srt";
 import { FREE_EXPORTS, useStore } from "@/lib/store";
+import { PLAN_NAME, watermarkRequired } from "@/lib/plan";
 import type { Project, Ratio } from "@/lib/types";
 import { RATIO_SIZE } from "@/lib/templates";
 import { formatTime, uid, cn } from "@/lib/utils";
@@ -36,6 +37,10 @@ export function ExportDialog({ open, onOpenChange, project, buffer }: { open: bo
   const [name, setName] = React.useState(slug);
   const [burn, setBurn] = React.useState(true);
   const [srt, setSrt] = React.useState(false);
+  const plan = useStore((s) => s.plan);
+  const required = watermarkRequired(plan);
+  const [mark, setMark] = React.useState(false);
+  const watermark = required || mark;
   const [jobs, setJobs] = React.useState<Job[] | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const abort = React.useRef<AbortController | null>(null);
@@ -66,7 +71,7 @@ export function ExportDialog({ open, onOpenChange, project, buffer }: { open: bo
       setJobs((j) => j!.map((x, k) => (k === i ? { ...x, state: "rendering", t0 } : x)));
       try {
         const proj: Project = { ...project, ratio, captions: { ...project.captions, enabled: burn && project.captions.enabled } };
-        const r = await exportMp4({ project: proj, brand, buffer, artwork: art, bgImage: bg, quality, fps, watermark: true, signal: ac.signal, onProgress: (p) => setJobs((j) => j!.map((x, k) => (k === i ? { ...x, p } : x))) });
+        const r = await exportMp4({ project: proj, brand, buffer, artwork: art, bgImage: bg, quality, fps, watermark, signal: ac.signal, onProgress: (p) => setJobs((j) => j!.map((x, k) => (k === i ? { ...x, p } : x))) });
         const id = uid("e_");
         await saveExport(id, r.blob).catch(() => {});
         recordExport(project.id, { id, ratio, createdAt: Date.now(), size: r.blob.size, mime: r.mime, name: `${base}-${ratio.replace(":", "x")}.mp4`, width: r.width, height: r.height });
@@ -135,9 +140,15 @@ export function ExportDialog({ open, onOpenChange, project, buffer }: { open: bo
             <Eyebrow>Extras</Eyebrow>
             <SwitchRow title="Burn captions into video" hint="Recommended — most social video is watched on mute"><Switch checked={burn} onCheckedChange={setBurn} aria-label="Burn captions into video" /></SwitchRow>
             <SwitchRow title="Also export captions (.srt)" hint="For YouTube & LinkedIn native captions"><Switch checked={srt} onCheckedChange={setSrt} aria-label="Also export captions" /></SwitchRow>
-            <SwitchRow title="WaveForm watermark" hint="Remove with the Creator plan">
-              <span className="flex items-center gap-3"><Link href="/settings/billing" className="flex items-center gap-1.5 text-[13px] font-medium hover:underline"><Sparkle size={14} />Upgrade</Link><Switch checked disabled aria-label="Watermark (required on Free)" /></span>
-            </SwitchRow>
+            {required ? (
+              <SwitchRow title="WaveForm watermark" hint={plan.status === "trialing" ? `Stays on during your ${PLAN_NAME[plan.id]} trial — removed once the plan is paid` : "Remove with the Creator plan"}>
+                <span className="flex items-center gap-3">{plan.status !== "trialing" && <Link href="/settings/billing" className="flex items-center gap-1.5 text-[13px] font-medium hover:underline"><Sparkle size={14} />Upgrade</Link>}<Switch checked disabled aria-label="WaveForm watermark (required on your plan)" /></span>
+              </SwitchRow>
+            ) : (
+              <SwitchRow title="WaveForm watermark" hint={`Off on your ${PLAN_NAME[plan.id]} plan — turn on to credit WaveForm`}>
+                <Switch checked={mark} onCheckedChange={setMark} aria-label="WaveForm watermark" />
+              </SwitchRow>
+            )}
           </section>
           {!supported && <p className="flex items-center gap-2 text-sm text-destructive"><WarningCircle size={16} />This browser can’t encode video. Try a recent Chrome, Edge or Safari.</p>}
           {supported && left < n && <p className="flex items-center gap-2 text-sm text-destructive"><WarningCircle size={16} />{left === 0 ? "You’ve used this month’s free exports." : `You have ${left} free export${left === 1 ? "" : "s"} left — pick fewer formats.`}</p>}

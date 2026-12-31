@@ -134,13 +134,14 @@ function Profile() {
 
 
 const PLANS = [
-  { id: "free", name: "Free", price: "$0", per: "forever", blurb: "Try WaveForm on a few episodes.", features: ["5 exports a month", "1080p MP4", "4 templates", "Small watermark"] },
+  { id: "free", name: "Free", price: "$0", per: "forever", blurb: "Try WaveForm on a few episodes.", features: ["5 exports a month", "1080p MP4", "4 templates", "Small watermark (also during trials)"] },
   { id: "creator", name: "Creator", price: "$12", per: "per month", blurb: "For weekly shows that post everywhere.", features: ["Unlimited exports", "4K, no watermark", "Brand kit & custom fonts", "AI-picked moments"], popular: true },
   { id: "studio", name: "Studio", price: "$39", per: "per month", blurb: "For networks and small teams.", features: ["Everything in Creator", "5 seats & shared brand kits", "Review links with comments", "Priority rendering"] },
 ];
 
 function Billing() {
   const used = useStore((s) => s.exportsUsed);
+  const plan = useStore((s) => s.plan);
   const [open, setOpen] = React.useState<string | null>(null);
   return (
     <div className="grid gap-6">
@@ -151,7 +152,7 @@ function Billing() {
             <div className="grid gap-1"><span className="text-sm font-semibold">{p.name}</span><span className="text-[13px] text-muted-foreground">{p.blurb}</span></div>
             <div className="flex items-baseline gap-1.5"><span className="text-4xl font-semibold tracking-tight">{p.price}</span><span className="text-sm text-muted-foreground">{p.per}</span></div>
             <ul className="grid gap-2.5 text-sm">{p.features.map((f) => <li key={f} className="flex items-center gap-2"><Check size={14} weight="bold" className="text-success" />{f}</li>)}</ul>
-            {p.id === "free" ? <Button variant="outline" disabled>Current plan</Button> : <Button variant={p.popular ? "default" : "outline"} onClick={() => setOpen(p.name)}>Upgrade to {p.name}</Button>}
+            {p.id === plan.id ? <Button variant="outline" disabled>{plan.status === "trialing" ? `On trial${plan.trialEndsAt ? ` · ends ${new Date(plan.trialEndsAt).toLocaleDateString()}` : ""}` : "Current plan"}</Button> : p.id === "free" ? <Button variant="outline" disabled>Free</Button> : <Button variant={p.popular ? "default" : "outline"} onClick={() => setOpen(p.name)}>Upgrade to {p.name}</Button>}
           </Card>
         ))}
       </div>
