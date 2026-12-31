@@ -1,36 +1,41 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# waveform
 
-## Getting Started
+A creator-first web app that turns audio into audiograms and short videos. Upload an episode, trim the moment, style the waveform and captions, and export an MP4 for TikTok, Reels, Shorts, X, LinkedIn and Spotify — all in the browser.
 
-First, run the development server:
+## Features
+
+- **Trim** on a real waveform with drag or keyboard handles, playhead snapping, loop and zoom
+- **Waveform** styles (bars, mirror, line, dots), colour, position, bar width, gap and sensitivity
+- **Captions** in karaoke, block or minimal styles, timed from a pasted transcript and editable line by line
+- **Background** templates (Signal, Studio, Paper, Neon), solid, gradient or blurred photo
+- **Format** 9:16, 1:1 and 16:9
+- **Brand kit** with artwork, colour, handle and caption font applied to every clip
+- **MP4 export** with H.264 video and AAC audio (Opus where AAC isn't available), rendered by the same canvas renderer as the live preview
+
+## Stack
+
+Next.js 15 (App Router) · TypeScript · Tailwind CSS v4 · DM Sans / DM Mono · Radix primitives in shadcn/ui style · Phosphor icons · Zustand · IndexedDB (idb-keyval) · Web Audio · WebCodecs via [Mediabunny](https://mediabunny.dev)
+
+## Getting started
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000. Use "Try a sample episode" to get going without your own audio.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Notes on this preview
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- Accounts, projects and uploaded audio are stored in this browser only (localStorage and IndexedDB). Nothing is uploaded.
+- Google sign-in, platform connections and plan upgrades are simulated.
+- Captions come from a pasted transcript and are spread evenly across the clip; there's no speech recognition yet.
+- Export needs WebCodecs: a recent Chrome, Edge or Safari.
 
-## Learn More
+## Project layout
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```
+src/app            routes: landing, auth, onboarding, (app) dashboard + settings, editor/[id]
+src/components     ui primitives, brand (logo, platform icons), app shell, editor panels
+src/lib            store, audio decoding and peaks, captions, canvas renderer, MP4 export
+```
