@@ -2,6 +2,8 @@
 
 A creator-first web app that turns audio into audiograms and short videos. Upload an episode, trim the moment, style the waveform and captions, and export an MP4 for TikTok, Reels, Shorts, X, LinkedIn and Spotify — all in the browser.
 
+**Live:** https://waveform-audiograms.netlify.app
+
 ## Features
 
 - **Trim** on a real waveform with drag or keyboard handles, playhead snapping, loop and zoom
@@ -24,6 +26,10 @@ npm run dev
 ```
 
 Open http://localhost:3000. Use "Try a sample episode" to get going without your own audio.
+
+## Deployment
+
+WaveForm builds as a static export (`output: "export"`), so it needs no server. Netlify is linked to this repository: every push to `main` builds with `npm run build` and publishes `out/`, as set in `netlify.toml`.
 
 ## Notes on this preview
 
