@@ -36,6 +36,19 @@ function sliceBuffer(buf: AudioBuffer, from: number, to: number) {
   return out;
 }
 
+export const FADE_IN = 0.5;
+export const FADE_OUT = 1;
+
+function applyFades(buf: AudioBuffer, fin: number, fout: number) {
+  const sr = buf.sampleRate, n = buf.length;
+  const a = Math.min(n, Math.floor(fin * sr)), b = Math.min(n, Math.floor(fout * sr));
+  for (let c = 0; c < buf.numberOfChannels; c++) {
+    const d = buf.getChannelData(c);
+    for (let i = 0; i < a; i++) d[i] *= i / a;
+    for (let i = 0; i < b; i++) d[n - 1 - i] *= i / b;
+  }
+}
+
 /** Renders every frame with the same renderer as the preview, then encodes H.264 + AAC (or Opus) into an MP4. */
 export async function exportMp4(o: ExportOptions): Promise<ExportResult> {
   if (!exportSupported()) throw new Error("This browser can’t encode video. Use a recent Chrome, Edge or Safari.");
@@ -48,6 +61,7 @@ export async function exportMp4(o: ExportOptions): Promise<ExportResult> {
   const { start, end } = o.project.trim;
   const dur = Math.max(0.5, end - start);
   const clip = sliceBuffer(o.buffer, start, end);
+  applyFades(clip, o.project.audio?.fadeIn ?? true ? FADE_IN : 0, o.project.audio?.fadeOut ?? true ? FADE_OUT : 0);
   const peaks = computePeaks(o.buffer, 240, start, end);
   const env = computeEnvelope(clip, fps);
 

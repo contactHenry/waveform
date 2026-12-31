@@ -3,12 +3,13 @@ import * as React from "react";
 import { audioCtx } from "@/lib/audio";
 
 /** Plays [start, end] of an AudioBuffer; exposes clip-relative time t. */
-export function usePlayer(buffer: AudioBuffer | null, start: number, end: number, loop: boolean) {
+export function usePlayer(buffer: AudioBuffer | null, start: number, end: number, loop: boolean, fades: { in: number; out: number } = { in: 0, out: 0 }) {
   const [playing, setPlaying] = React.useState(false);
   const [t, setT] = React.useState(0);
   const [muted, setMuted] = React.useState(false);
   const src = React.useRef<AudioBufferSourceNode | null>(null);
   const gain = React.useRef<GainNode | null>(null);
+  const fade = React.useRef<GainNode | null>(null);
   const anchor = React.useRef({ ctxTime: 0, t: 0 });
   const raf = React.useRef(0);
   const dur = Math.max(0, end - start);
@@ -23,11 +24,19 @@ export function usePlayer(buffer: AudioBuffer | null, start: number, end: number
     if (ctx.state === "suspended") ctx.resume();
     stopNode();
     if (!gain.current) { gain.current = ctx.createGain(); gain.current.connect(ctx.destination); }
+    if (!fade.current) { fade.current = ctx.createGain(); fade.current.connect(gain.current); }
     gain.current.gain.value = muted ? 0 : 1;
     const node = ctx.createBufferSource();
     node.buffer = buffer;
-    node.connect(gain.current);
+    node.connect(fade.current);
     const f = from >= dur - 0.05 ? 0 : from;
+    // fade envelope, scheduled on the audio clock
+    const g = fade.current.gain, now = ctx.currentTime;
+    const level = (x: number) => Math.min(1, fades.in ? x / fades.in : 1, fades.out ? Math.max(0, dur - x) / fades.out : 1);
+    g.cancelScheduledValues(now);
+    g.setValueAtTime(level(f), now);
+    if (fades.in && f < fades.in) g.linearRampToValueAtTime(1, now + (fades.in - f));
+    if (fades.out) { const t0 = Math.max(f, dur - fades.out); g.setValueAtTime(level(t0), now + (t0 - f)); g.linearRampToValueAtTime(0, now + (dur - f)); }
     node.start(0, start + f, Math.max(0.01, dur - f));
     src.current = node;
     anchor.current = { ctxTime: ctx.currentTime, t: f };
@@ -42,7 +51,7 @@ export function usePlayer(buffer: AudioBuffer | null, start: number, end: number
       raf.current = requestAnimationFrame(tick);
     };
     raf.current = requestAnimationFrame(tick);
-  }, [buffer, start, dur, loop, muted]);
+  }, [buffer, start, dur, loop, muted, fades.in, fades.out]);
 
   const pause = React.useCallback(() => { stopNode(); setPlaying(false); }, []);
   const toggle = React.useCallback(() => (playing ? pause() : playFrom(tRef.current)), [playing, pause, playFrom]);

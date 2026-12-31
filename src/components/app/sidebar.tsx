@@ -24,16 +24,15 @@ export function AppSidebar() {
   const user = useStore((s) => s.user);
   const used = useStore((s) => s.exportsUsed);
   const signOut = useStore((s) => s.signOut);
-  const { pick, input } = useNewClip();
+  const { open } = useNewClip();
   const pct = Math.min(100, (used / FREE_EXPORTS) * 100);
 
   return (
     <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col gap-5 border-r border-sidebar-border bg-sidebar px-3.5 pb-3.5 pt-4 md:flex">
       <Link href="/home" className="px-2 py-1"><Logo size={28} /></Link>
-      <Button size="lg" className="w-full" onClick={pick}><Plus weight="bold" />New clip</Button>
-      {input}
-      <nav className="grid gap-1" aria-label="Workspace">
-        <p className="px-2.5 pb-1 text-xs font-medium text-muted-foreground">Workspace</p>
+      <Button size="lg" className="w-full" onClick={() => open()}><Plus />New clip</Button>
+      <nav className="grid" aria-label="Workspace">
+        <p className="px-2.5 pb-2 text-xs font-medium text-muted-foreground">Workspace</p>
         {NAV.map(({ href, label, icon: I }) => {
           const active = path === href || path.startsWith(href + "/");
           return (
@@ -43,10 +42,10 @@ export function AppSidebar() {
               aria-current={active ? "page" : undefined}
               className={cn(
                 "flex h-[38px] items-center gap-3 rounded-md px-2.5 text-sm transition-colors",
-                active ? "bg-sidebar-accent font-medium text-foreground" : "text-foreground/75 hover:bg-sidebar-accent/70 hover:text-foreground"
+                active ? "bg-sidebar-accent font-medium text-foreground shadow-xs" : "text-foreground hover:bg-sidebar-accent/70"
               )}
             >
-              <I size={20} weight={active ? "duotone" : "regular"} className={active ? "text-foreground" : "text-muted-foreground"} />
+              <I size={20} className="text-foreground" />
               {label}
             </Link>
           );
@@ -85,14 +84,18 @@ export function AppSidebar() {
   );
 }
 
-export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: React.ReactNode }) {
+/** Figma "Page Header": H1 30/36 −2%, Body M description, actions top-right. */
+export function PageHeader({ title, description, actions, mobileAvatar }: { title: string; description?: string; actions?: React.ReactNode; mobileAvatar?: string }) {
   return (
-    <header className="flex flex-wrap items-end justify-between gap-4">
-      <div className="grid gap-1">
-        <h1 className="text-[28px] font-semibold leading-9 tracking-[-0.02em]">{title}</h1>
+    <header className="flex flex-wrap items-start justify-between gap-4">
+      <div className="grid min-w-0 flex-1 gap-1">
+        <h1 className="text-[26px] font-semibold leading-8 tracking-[-0.02em] md:text-[30px] md:leading-9">{title}</h1>
         {description && <p className="text-sm text-muted-foreground">{description}</p>}
       </div>
-      {actions && <div className="flex items-center gap-2">{actions}</div>}
+      {actions && <div className="hidden items-center gap-2 md:flex">{actions}</div>}
+      {mobileAvatar !== undefined && (
+        <Link href="/settings/profile" className="md:hidden" aria-label="Account"><Image src={mobileAvatar || "/avatar-ada.jpg"} alt="" width={32} height={32} className="size-8 rounded-full object-cover" /></Link>
+      )}
     </header>
   );
 }

@@ -16,13 +16,13 @@ export default function ProjectsPage() {
   const projects = useStore((s) => s.projects);
   const [q, setQ] = React.useState("");
   const [sort, setSort] = React.useState("edited");
-  const { pick, input } = useNewClip();
+  const { open } = useNewClip();
   const list = projects
     .filter((p) => p.title.toLowerCase().includes(q.toLowerCase()))
     .sort((a, b) => (sort === "edited" ? b.updatedAt - a.updatedAt : sort === "created" ? b.createdAt - a.createdAt : a.title.localeCompare(b.title)));
   return (
     <>
-      <PageHeader title="Projects" description={`${projects.length} clip${projects.length === 1 ? "" : "s"} across your episodes.`} actions={<>{input}<Button onClick={pick}><Plus weight="bold" />New clip</Button></>} />
+      <PageHeader title="Projects" description={`${projects.length} clip${projects.length === 1 ? "" : "s"} across your episodes.`} actions={<Button onClick={() => open()}><Plus />New clip</Button>} />
       <div className="flex flex-wrap gap-3">
         <div className="relative w-72">
           <MagnifyingGlass size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
