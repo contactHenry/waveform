@@ -32,6 +32,7 @@ export function ExportDialog({ open, onOpenChange, project, buffer }: { open: bo
   const slug = project.title.replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-").toLowerCase() || "clip";
   const [formats, setFormats] = React.useState<Ratio[]>([project.ratio]);
   const [fps, setFps] = React.useState<30 | 60>(30);
+  const [quality, setQuality] = React.useState<"720p" | "1080p">("1080p");
   const [name, setName] = React.useState(slug);
   const [burn, setBurn] = React.useState(true);
   const [srt, setSrt] = React.useState(false);
@@ -46,8 +47,9 @@ export function ExportDialog({ open, onOpenChange, project, buffer }: { open: bo
   React.useEffect(() => { if (open) { setFormats([project.ratio]); setName(slug); setJobs(null); setError(null); } else abort.current?.abort(); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const n = formats.length;
-  const estMb = Math.max(1, Math.round(len * 0.32 * (fps === 60 ? 1.4 : 1) * n));
-  const estSec = Math.max(5, Math.round(len * 0.7 * (fps === 60 ? 1.8 : 1) * n));
+  const px = quality === "1080p" ? 2.25 : 1;
+  const estMb = Math.max(1, Math.round(len * 0.32 * px * (fps === 60 ? 1.4 : 1) * n));
+  const estSec = Math.max(5, Math.round(len * 0.7 * px * (fps === 60 ? 1.8 : 1) * n));
   const toggle = (r: Ratio) => setFormats((f) => (f.includes(r) ? f.filter((x) => x !== r) : RATIOS.filter((x) => f.includes(x) || x === r)));
 
   const start = async () => {
@@ -64,7 +66,7 @@ export function ExportDialog({ open, onOpenChange, project, buffer }: { open: bo
       setJobs((j) => j!.map((x, k) => (k === i ? { ...x, state: "rendering", t0 } : x)));
       try {
         const proj: Project = { ...project, ratio, captions: { ...project.captions, enabled: burn && project.captions.enabled } };
-        const r = await exportMp4({ project: proj, brand, buffer, artwork: art, bgImage: bg, quality: "720p", fps, watermark: true, signal: ac.signal, onProgress: (p) => setJobs((j) => j!.map((x, k) => (k === i ? { ...x, p } : x))) });
+        const r = await exportMp4({ project: proj, brand, buffer, artwork: art, bgImage: bg, quality, fps, watermark: true, signal: ac.signal, onProgress: (p) => setJobs((j) => j!.map((x, k) => (k === i ? { ...x, p } : x))) });
         const id = uid("e_");
         await saveExport(id, r.blob).catch(() => {});
         recordExport(project.id, { id, ratio, createdAt: Date.now(), size: r.blob.size, mime: r.mime, name: `${base}-${ratio.replace(":", "x")}.mp4`, width: r.width, height: r.height });
@@ -101,7 +103,7 @@ export function ExportDialog({ open, onOpenChange, project, buffer }: { open: bo
             <Eyebrow>Formats</Eyebrow>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               {RATIOS.map((r) => {
-                const on = formats.includes(r); const d = dims(r, "1080p");
+                const on = formats.includes(r); const d = dims(r, quality);
                 return (
                   <label key={r} className={cn("flex cursor-pointer items-center gap-3 rounded-lg border p-3 transition-colors", on ? "border-foreground bg-accent ring-1 ring-foreground" : "hover:bg-accent/50")}>
                     <Checkbox checked={on} onCheckedChange={() => toggle(r)} aria-label={`Export ${r}`} />
@@ -116,8 +118,8 @@ export function ExportDialog({ open, onOpenChange, project, buffer }: { open: bo
             <section className="grid gap-3">
               <Eyebrow>Quality</Eyebrow>
               <div className="flex gap-1.5">
-                <FilterChip selected>720p</FilterChip>
-                {["1080p", "4K"].map((q) => <Tooltip key={q} content="Creator plan"><span><FilterChip disabled className="text-muted-foreground"><LockSimple size={12} />{q}</FilterChip></span></Tooltip>)}
+                {(["720p", "1080p"] as const).map((q) => <FilterChip key={q} selected={quality === q} onClick={() => setQuality(q)}>{q}</FilterChip>)}
+                <Tooltip content="Creator plan"><span><FilterChip disabled className="text-muted-foreground"><LockSimple size={12} />4K</FilterChip></span></Tooltip>
               </div>
             </section>
             <section className="grid gap-3">
@@ -154,7 +156,7 @@ export function ExportDialog({ open, onOpenChange, project, buffer }: { open: bo
         >
           <div className="grid gap-2.5">
             {jobs.map((j) => {
-              const d = dims(j.ratio, "720p");
+              const d = dims(j.ratio, quality);
               const eta = j.state === "rendering" && j.t0 && j.p > 0.05 ? Math.round(((performance.now() - j.t0) / j.p) * (1 - j.p) / 1000) : null;
               return (
                 <div key={j.ratio} className="flex items-center gap-3 rounded-xl border p-3">

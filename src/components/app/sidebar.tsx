@@ -61,7 +61,7 @@ export function AppSidebar() {
           </div>
         </div>
         <div className="h-1.5 overflow-hidden rounded-full bg-background"><div className="h-full rounded-full bg-brand transition-[width]" style={{ width: `${pct}%` }} /></div>
-        <p className="text-xs leading-relaxed">Go Creator for 1080p, no watermark and AI-picked moments.</p>
+        <p className="text-xs leading-relaxed">Go Creator for 4K, no watermark and AI-picked moments.</p>
         <Button asChild className="w-full"><Link href="/settings/billing">Upgrade to Creator</Link></Button>
       </div>
       <Dropdown>

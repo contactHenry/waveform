@@ -134,8 +134,8 @@ function Profile() {
 
 
 const PLANS = [
-  { id: "free", name: "Free", price: "$0", per: "forever", blurb: "Try WaveForm on a few episodes.", features: ["5 exports a month", "720p MP4", "4 templates", "Small watermark"] },
-  { id: "creator", name: "Creator", price: "$12", per: "per month", blurb: "For weekly shows that post everywhere.", features: ["Unlimited exports", "1080p, no watermark", "Brand kit & custom fonts", "AI-picked moments"], popular: true },
+  { id: "free", name: "Free", price: "$0", per: "forever", blurb: "Try WaveForm on a few episodes.", features: ["5 exports a month", "1080p MP4", "4 templates", "Small watermark"] },
+  { id: "creator", name: "Creator", price: "$12", per: "per month", blurb: "For weekly shows that post everywhere.", features: ["Unlimited exports", "4K, no watermark", "Brand kit & custom fonts", "AI-picked moments"], popular: true },
   { id: "studio", name: "Studio", price: "$39", per: "per month", blurb: "For networks and small teams.", features: ["Everything in Creator", "5 seats & shared brand kits", "Review links with comments", "Priority rendering"] },
 ];
 
