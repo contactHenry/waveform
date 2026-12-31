@@ -34,7 +34,7 @@ export function ProjectCard({ p }: { p: Project }) {
   const tpl = TEMPLATES[p.template];
   return (
     <div className="group relative overflow-hidden rounded-xl border bg-card shadow-xs transition-shadow hover:shadow-md">
-      <Link href={`/editor/${p.id}`} className="block" aria-label={`Open ${p.title}`}>
+      <Link href={`/editor?id=${p.id}`} className="block" aria-label={`Open ${p.title}`}>
         <div className="relative grid h-36 place-items-center" style={{ background: tpl.bg }}>
           <MiniWave peaks={p.thumbPeaks} played={0.5} accent={p.waveform.matchAccent ? tpl.accent : p.waveform.color} unplayed={tpl.unplayed} className="h-14 px-6" />
           <span className="absolute bottom-2.5 right-2.5 rounded-md bg-black/60 px-1.5 py-0.5 font-mono text-[11px] text-white">{formatTime(p.trim.end - p.trim.start)}</span>
@@ -43,12 +43,12 @@ export function ProjectCard({ p }: { p: Project }) {
       </Link>
       <div className="grid gap-1.5 px-3.5 pb-3 pt-3">
         <div className="flex items-center gap-2">
-          <Link href={`/editor/${p.id}`} className="min-w-0 flex-1 truncate text-sm font-medium hover:underline">{p.title}</Link>
+          <Link href={`/editor?id=${p.id}`} className="min-w-0 flex-1 truncate text-sm font-medium hover:underline">{p.title}</Link>
           <Dropdown>
             <DropdownTrigger className="-mr-1 rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground" aria-label="Project actions"><DotsThree size={18} weight="bold" /></DropdownTrigger>
             <DropdownContent>
-              <DropdownItem onSelect={() => router.push(`/editor/${p.id}`)}><PencilSimple />Open in editor</DropdownItem>
-              <DropdownItem onSelect={() => { const id = dup(p.id); if (id) router.push(`/editor/${id}`); }}><Copy />Duplicate</DropdownItem>
+              <DropdownItem onSelect={() => router.push(`/editor?id=${p.id}`)}><PencilSimple />Open in editor</DropdownItem>
+              <DropdownItem onSelect={() => { const id = dup(p.id); if (id) router.push(`/editor?id=${id}`); }}><Copy />Duplicate</DropdownItem>
               <DropdownSeparator />
               <DropdownItem destructive onSelect={() => { const shared = projects.some((x) => x.id !== p.id && x.audioId === p.audioId); del(p.id); if (!shared && p.audioId) deleteAudio(p.audioId); }}><Trash />Delete</DropdownItem>
             </DropdownContent>

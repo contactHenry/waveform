@@ -43,7 +43,7 @@ export default function TemplatesPage() {
                 <Button size="sm" className="flex-1" disabled={!!busy} onClick={async () => {
                   setBusy(id);
                   const sp = await sampleProject({ template: id, ratio, brand });
-                  addProject(sp); router.push(`/editor/${sp.id}`);
+                  addProject(sp); router.push(`/editor?id=${sp.id}`);
                 }}>{busy === id ? "Opening…" : "Try it"}</Button>
               </div>
             </div>

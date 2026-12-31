@@ -40,7 +40,7 @@ export default function ProjectsPage() {
           {list.map((p) => {
             const t = TEMPLATES[p.template];
             return (
-              <Link key={p.id} href={`/editor/${p.id}`} className="grid grid-cols-[1fr_90px_90px_120px_110px] items-center gap-4 border-b px-5 py-3 text-sm transition-colors last:border-0 hover:bg-accent/60">
+              <Link key={p.id} href={`/editor?id=${p.id}`} className="grid grid-cols-[1fr_90px_90px_120px_110px] items-center gap-4 border-b px-5 py-3 text-sm transition-colors last:border-0 hover:bg-accent/60">
                 <span className="flex min-w-0 items-center gap-3">
                   <span className="grid h-10 w-14 shrink-0 place-items-center rounded-md" style={{ background: t.bg }}><MiniWave peaks={p.thumbPeaks.slice(0, 40)} accent={p.waveform.color} unplayed={t.unplayed} className="h-6 gap-[2px]" /></span>
                   <span className="grid min-w-0"><span className="truncate font-medium">{p.title}</span><span className="truncate text-xs text-muted-foreground">{p.audioName || "Sample audio"}</span></span>

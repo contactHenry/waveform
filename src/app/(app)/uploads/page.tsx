@@ -33,7 +33,7 @@ export default function UploadsPage() {
                 <span className="text-xs text-muted-foreground">{formatTime(s.duration)} · {s.clips} clip{s.clips > 1 ? "s" : ""} · used {timeAgo(s.last)}</span>
               </div>
               <MiniWave peaks={s.peaks.slice(0, 60)} played={0} accent="var(--brand)" unplayed="var(--wave-unplayed)" className="hidden h-8 gap-[2px] lg:flex" />
-              <Link href={`/editor/${s.firstProject}`} className="text-sm font-medium underline-offset-4 hover:underline">Open</Link>
+              <Link href={`/editor?id=${s.firstProject}`} className="text-sm font-medium underline-offset-4 hover:underline">Open</Link>
             </div>
           ))}
         </Card>

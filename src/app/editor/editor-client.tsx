@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useStore } from "@/lib/store";
 import { loadAudio } from "@/lib/audio-db";
 import { computeEnvelope, computePeaks, decodeBlob } from "@/lib/audio";
@@ -31,9 +31,9 @@ const TABS: { id: string; label: string; icon: Icon; Panel: React.ComponentType<
   { id: "brand", label: "Brand", icon: Palette, Panel: BrandPanel },
 ];
 
-export default function EditorPage() {
+export function EditorPage() {
   const ok = useGuard();
-  const { id } = useParams<{ id: string }>();
+  const id = useSearchParams().get("id") ?? "";
   const project = useStore((s) => s.projects.find((p) => p.id === id));
   if (!ok) return <FullPageSpinner />;
   if (!project) return <Missing />;

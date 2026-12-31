@@ -20,7 +20,7 @@ export function useNewClip() {
     try {
       const p = await projectFromBlob(file, file.name, { template: tpl, ratio, brand });
       addProject(p);
-      router.push(`/editor/${p.id}`);
+      router.push(`/editor?id=${p.id}`);
     } catch (e) {
       setError(e instanceof UploadError ? e.message : "Something went wrong reading that file. Please try again.");
     } finally { setBusy(null); }
@@ -31,7 +31,7 @@ export function useNewClip() {
     try {
       const p = await sampleProject({ template: tpl, ratio, brand });
       addProject(p);
-      router.push(`/editor/${p.id}`);
+      router.push(`/editor?id=${p.id}`);
     } catch { setError("Couldn’t create the sample clip in this browser."); }
     finally { setBusy(null); }
   }, [addProject, brand, ratio, router, tpl]);

@@ -1,2 +1,9 @@
-import { redirect } from "next/navigation";
-export default function SettingsIndex() { redirect("/settings/profile"); }
+"use client";
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+
+export default function SettingsIndex() {
+  const router = useRouter();
+  useEffect(() => { router.replace("/settings/profile"); }, [router]);
+  return null;
+}
