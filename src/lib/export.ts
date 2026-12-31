@@ -1,0 +1,95 @@
+"use client";
+import {
+  Output, Mp4OutputFormat, BufferTarget, CanvasSource, AudioBufferSource,
+  QUALITY_HIGH, getFirstEncodableVideoCodec, getFirstEncodableAudioCodec,
+} from "mediabunny";
+import type { BrandKit, Project } from "./types";
+import { RATIO_SIZE } from "./templates";
+import { drawFrame, resolveFonts } from "./render";
+import { computePeaks, computeEnvelope, audioCtx } from "./audio";
+
+export interface ExportOptions {
+  project: Project;
+  brand: BrandKit;
+  buffer: AudioBuffer;
+  artwork?: CanvasImageSource | null;
+  bgImage?: CanvasImageSource | null;
+  quality: "720p" | "1080p";
+  watermark: boolean;
+  fps?: number;
+  onProgress?: (p: number) => void;
+  signal?: AbortSignal;
+}
+
+export interface ExportResult { blob: Blob; mime: string; ext: "mp4"; width: number; height: number }
+
+export function exportSupported() {
+  return typeof window !== "undefined" && "VideoEncoder" in window && "AudioEncoder" in window;
+}
+
+function sliceBuffer(buf: AudioBuffer, from: number, to: number) {
+  const sr = buf.sampleRate;
+  const s0 = Math.floor(from * sr);
+  const s1 = Math.min(buf.length, Math.floor(to * sr));
+  const out = audioCtx().createBuffer(buf.numberOfChannels, Math.max(1, s1 - s0), sr);
+  for (let c = 0; c < buf.numberOfChannels; c++) out.copyToChannel(buf.getChannelData(c).subarray(s0, s1), c);
+  return out;
+}
+
+/** Renders every frame with the same renderer as the preview, then encodes H.264 + AAC (or Opus) into an MP4. */
+export async function exportMp4(o: ExportOptions): Promise<ExportResult> {
+  if (!exportSupported()) throw new Error("This browser can’t encode video. Use a recent Chrome, Edge or Safari.");
+  const fps = o.fps ?? 30;
+  const base = RATIO_SIZE[o.project.ratio];
+  const k = o.quality === "720p" ? 2 / 3 : 1;
+  const width = Math.round((base.w * k) / 2) * 2;
+  const height = Math.round((base.h * k) / 2) * 2;
+
+  const { start, end } = o.project.trim;
+  const dur = Math.max(0.5, end - start);
+  const clip = sliceBuffer(o.buffer, start, end);
+  const peaks = computePeaks(o.buffer, 240, start, end);
+  const env = computeEnvelope(clip, fps);
+
+  const videoCodec = await getFirstEncodableVideoCodec(["avc", "hevc", "vp9", "av1"], { width, height });
+  const audioCodec = await getFirstEncodableAudioCodec(["aac", "opus"], { numberOfChannels: clip.numberOfChannels, sampleRate: clip.sampleRate });
+  if (!videoCodec) throw new Error("No supported video encoder was found in this browser.");
+
+  const canvas = new OffscreenCanvas(width, height);
+  const ctx = canvas.getContext("2d") as unknown as CanvasRenderingContext2D;
+  const fonts = resolveFonts();
+  await document.fonts.ready;
+
+  const target = new BufferTarget();
+  const output = new Output({ format: new Mp4OutputFormat({ fastStart: "in-memory" }), target });
+  const video = new CanvasSource(canvas, { codec: videoCodec, quality: QUALITY_HIGH, keyFrameInterval: 2 });
+  output.addVideoTrack(video, { frameRate: fps });
+  let audio: AudioBufferSource | null = null;
+  if (audioCodec) { audio = new AudioBufferSource({ codec: audioCodec, quality: QUALITY_HIGH }); output.addAudioTrack(audio); }
+  await output.start();
+
+  const frames = Math.ceil(dur * fps);
+  for (let f = 0; f < frames; f++) {
+    if (o.signal?.aborted) { await output.cancel(); throw new DOMException("Export cancelled", "AbortError"); }
+    const t = f / fps;
+    drawFrame(ctx, {
+      w: width, h: height, project: o.project, brand: o.brand, t, peaks,
+      level: env[Math.min(env.length - 1, f)] ?? 0, artwork: o.artwork, bgImage: o.bgImage, fonts, watermark: o.watermark,
+    });
+    await video.add(t, 1 / fps);
+    if (f % 5 === 0) o.onProgress?.((f / frames) * 0.92);
+  }
+  if (audio) await audio.add(clip);
+  o.onProgress?.(0.96);
+  await output.finalize();
+  o.onProgress?.(1);
+  const blob = new Blob([target.buffer!], { type: "video/mp4" });
+  return { blob, mime: "video/mp4", ext: "mp4", width, height };
+}
+
+export function downloadBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}

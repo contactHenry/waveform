@@ -1,102 +1,96 @@
-import Image from "next/image";
+"use client";
+import Link from "next/link";
+import { Logo } from "@/components/brand/logo";
+import { Button } from "@/components/ui/button";
+import { LivePreview } from "@/components/app/landing-preview";
+import { PLATFORMS, PlatformTile } from "@/components/brand/platform-icons";
+import { ArrowRight, Scissors, Subtitles, Palette, DownloadSimple, LockSimple, Lightning } from "@/components/icons";
 
-export default function Home() {
+const FEATURES = [
+  { icon: Scissors, title: "Trim to the moment", body: "Drag handles on a real waveform, snap to the playhead, and loop the clip until it lands." },
+  { icon: Subtitles, title: "Captions that pop", body: "Karaoke highlights word by word. Paste your transcript and fine-tune each line." },
+  { icon: Palette, title: "Your brand, every time", body: "Artwork, colour, handle and caption font apply to every clip automatically." },
+  { icon: DownloadSimple, title: "Real MP4 export", body: "H.264 video with AAC audio in 9:16, 1:1 or 16:9 — ready for every platform." },
+];
+
+export default function Landing() {
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+    <div className="min-h-dvh">
+      <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
+        <Logo />
+        <nav className="flex items-center gap-2">
+          <Button asChild variant="ghost"><Link href="/login">Log in</Link></Button>
+          <Button asChild><Link href="/signup">Start free</Link></Button>
+        </nav>
+      </header>
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+      <section className="mx-auto grid max-w-6xl items-center gap-12 px-6 pb-20 pt-10 lg:grid-cols-[1fr_440px]">
+        <div className="grid gap-6">
+          <span className="inline-flex w-fit items-center gap-2 rounded-full border py-1 pl-1 pr-3 text-xs text-muted-foreground">
+            <span className="rounded-full bg-brand-muted px-2 py-0.5 font-medium text-brand">For podcasters & musicians</span>Free for 5 clips a month
+          </span>
+          <h1 className="text-5xl font-semibold leading-[1.05] tracking-[-0.035em] sm:text-6xl">
+            Turn your best minute of audio into a clip people <span className="text-brand">stop scrolling</span> for.
+          </h1>
+          <p className="max-w-xl text-lg text-muted-foreground">Upload an episode, trim the moment, style the waveform and captions, and export an MP4 for TikTok, Reels, Shorts and more — all in your browser.</p>
+          <div className="flex flex-wrap gap-3">
+            <Button asChild size="xl" className="group"><Link href="/signup">Make your first clip<ArrowRight weight="bold" className="transition-transform group-hover:translate-x-0.5" /></Link></Button>
+            <Button asChild size="xl" variant="outline"><Link href="/login">I have an account</Link></Button>
+          </div>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3 pt-2 text-sm text-muted-foreground">
+            <span className="flex items-center gap-2"><LockSimple size={16} />Audio never leaves your device</span>
+            <span className="flex items-center gap-2"><Lightning size={16} />Upload to post in about two minutes</span>
+          </div>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
+        <div className="relative mx-auto h-[640px] w-[360px]">
+          <div className="absolute -inset-6 rounded-[32px] bg-muted" aria-hidden />
+          <div className="relative size-full overflow-hidden rounded-2xl shadow-lg"><LivePreview /></div>
+        </div>
+      </section>
+
+      <section className="border-y bg-muted/50">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-8 gap-y-4 px-6 py-6 text-sm text-muted-foreground">
+          <span>Export-ready for</span>
+          {PLATFORMS.map((p) => <span key={p.id} className="flex items-center gap-2 font-medium text-foreground"><PlatformTile Icon={p.Icon} size={28} />{p.name}</span>)}
+        </div>
+      </section>
+
+      <section className="mx-auto grid max-w-6xl gap-10 px-6 py-20">
+        <div className="grid max-w-2xl gap-3">
+          <h2 className="text-3xl font-semibold tracking-tight">Everything a clip needs. Nothing it doesn’t.</h2>
+          <p className="text-muted-foreground">One focused editor: trim, waveform, captions, background, format and brand — with a live preview rendered by the same engine as your export.</p>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {FEATURES.map(({ icon: I, title, body }) => (
+            <div key={title} className="grid content-start gap-3 rounded-xl border p-5">
+              <span className="grid size-10 place-items-center rounded-lg bg-muted"><I size={22} weight="duotone" /></span>
+              <h3 className="font-semibold">{title}</h3>
+              <p className="text-sm text-muted-foreground">{body}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-6 pb-20">
+        <div className="grid gap-6 rounded-3xl bg-neutral-950 p-8 text-white sm:p-12 lg:grid-cols-[1fr_auto]">
+          <div className="grid content-center gap-4">
+            <h2 className="text-3xl font-semibold tracking-tight">Four looks, endless clips.</h2>
+            <p className="max-w-md text-white/65">Signal, Studio, Paper and Neon are tuned for contrast on small screens. Your brand colour and artwork sit on top.</p>
+            <Button asChild variant="brand" size="lg" className="w-fit"><Link href="/signup">Try every template free</Link></Button>
+          </div>
+          <div className="flex gap-4">
+            {(["studio", "paper", "neon"] as const).map((t, i) => (
+              <div key={t} className="h-[300px] w-[168px] overflow-hidden rounded-xl"><LivePreview template={t} offset={i * 7} style={i === 1 ? "bars" : i === 2 ? "dots" : "mirror"} /></div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <footer className="border-t">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-8 text-sm text-muted-foreground">
+          <Logo size={24} />
+          <span>Made for creators who’d rather be recording.</span>
+        </div>
       </footer>
     </div>
   );
