@@ -2,7 +2,7 @@
 
 A creator-first web app that turns audio into audiograms and short videos. Upload an episode, trim the moment, style the waveform and captions, and export an MP4 for TikTok, Reels, Shorts, X, LinkedIn and Spotify — all in the browser.
 
-**Live:** https://waveform-audiograms.netlify.app
+**Live:** https://waveform-gz09.netlify.app
 
 ## Features
 
