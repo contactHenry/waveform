@@ -27,12 +27,25 @@ export function exportSupported() {
   return typeof window !== "undefined" && "VideoEncoder" in window && "AudioEncoder" in window;
 }
 
+/** Cuts the clip out as a stereo buffer: mono is copied to both sides, and more than two channels fold down to L/R. */
 function sliceBuffer(buf: AudioBuffer, from: number, to: number) {
   const sr = buf.sampleRate;
   const s0 = Math.floor(from * sr);
   const s1 = Math.min(buf.length, Math.floor(to * sr));
-  const out = audioCtx().createBuffer(buf.numberOfChannels, Math.max(1, s1 - s0), sr);
-  for (let c = 0; c < buf.numberOfChannels; c++) out.copyToChannel(buf.getChannelData(c).subarray(s0, s1), c);
+  const n = Math.max(1, s1 - s0);
+  const out = audioCtx().createBuffer(2, n, sr);
+  const ch = (c: number) => buf.getChannelData(c).subarray(s0, s1);
+  if (buf.numberOfChannels === 1) { out.copyToChannel(ch(0), 0); out.copyToChannel(ch(0), 1); }
+  else if (buf.numberOfChannels === 2) { out.copyToChannel(ch(0), 0); out.copyToChannel(ch(1), 1); }
+  else {
+    // Channels alternate left/right in the common layouts; centre-ish extras are shared equally.
+    const L = out.getChannelData(0), R = out.getChannelData(1);
+    const nc = buf.numberOfChannels, k = 2 / nc;
+    for (let c = 0; c < nc; c++) {
+      const d = ch(c), dest = c % 2 === 0 ? L : R;
+      for (let i = 0; i < d.length; i++) dest[i] += d[i] * k;
+    }
+  }
   return out;
 }
 
