@@ -1,7 +1,7 @@
 "use client";
 import {
   Output, Mp4OutputFormat, BufferTarget, CanvasSource, AudioBufferSource,
-  QUALITY_HIGH, getFirstEncodableVideoCodec, getFirstEncodableAudioCodec,
+  QUALITY_HIGH, getFirstEncodableVideoCodec, canEncodeAudio,
 } from "mediabunny";
 import type { BrandKit, Project } from "./types";
 import { RATIO_SIZE } from "./templates";
@@ -49,7 +49,20 @@ function applyFades(buf: AudioBuffer, fin: number, fout: number) {
   }
 }
 
-/** Renders every frame with the same renderer as the preview, then encodes H.264 + AAC (or Opus) into an MP4. */
+let aacReady: Promise<boolean> | null = null;
+/** Social platforms expect AAC audio. Where the browser has no AAC encoder (Firefox, Chromium on Linux),
+ *  load a small WASM one on first export. */
+function ensureAac(o: { numberOfChannels: number; sampleRate: number }) {
+  aacReady ??= (async () => {
+    if (await canEncodeAudio("aac", o)) return true;
+    const { registerAacEncoder } = await import("@mediabunny/aac-encoder");
+    registerAacEncoder();
+    return canEncodeAudio("aac", o);
+  })().catch(() => false);
+  return aacReady;
+}
+
+/** Renders every frame with the same renderer as the preview, then encodes H.264 + AAC into an MP4. */
 export async function exportMp4(o: ExportOptions): Promise<ExportResult> {
   if (!exportSupported()) throw new Error("This browser can’t encode video. Use a recent Chrome, Edge or Safari.");
   const fps = o.fps ?? 30;
@@ -66,7 +79,8 @@ export async function exportMp4(o: ExportOptions): Promise<ExportResult> {
   const env = computeEnvelope(clip, fps);
 
   const videoCodec = await getFirstEncodableVideoCodec(["avc", "hevc", "vp9", "av1"], { width, height });
-  const audioCodec = await getFirstEncodableAudioCodec(["aac", "opus"], { numberOfChannels: clip.numberOfChannels, sampleRate: clip.sampleRate });
+  const audioCodec = (await ensureAac({ numberOfChannels: clip.numberOfChannels, sampleRate: clip.sampleRate })) ? "aac" : null;
+  if (!audioCodec) throw new Error("This browser couldn’t encode AAC audio. Try a recent Chrome, Edge or Safari.");
   if (!videoCodec) throw new Error("No supported video encoder was found in this browser.");
 
   const canvas = new OffscreenCanvas(width, height);
