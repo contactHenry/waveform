@@ -27,10 +27,11 @@ import { watermarkRequired } from "@/lib/plan";
 import { rmsSeries, snapToPause } from "@/lib/moments";
 import { FADE_IN, FADE_OUT } from "@/lib/export";
 import { deleteAudio } from "@/lib/audio-db";
+import { UserAvatar } from "@/components/app/user-avatar";
+import { setShareLink } from "@/lib/account";
 import { activeSegment } from "@/lib/captions";
 import { formatTime, cn, uid } from "@/lib/utils";
 import { useRouter } from "next/navigation";
-import Image from "next/image";
 
 const TABS: { id: string; label: string; icon: Icon; Panel: React.ComponentType<PanelProps> }[] = [
   { id: "trim", label: "Trim", icon: Scissors, Panel: TrimPanel },
@@ -110,7 +111,7 @@ function Editor({ project }: { project: Project }) {
 
   React.useEffect(() => {
     let alive = true;
-    getBuffer(project.audioId).then((b) => alive && setBuffer(b)).catch(() => alive && setAudioErr("The audio for this clip isn’t on this device anymore. Start a new clip from the original file."));
+    getBuffer(project.audioId).then((b) => alive && setBuffer(b)).catch(() => alive && setAudioErr("We couldn’t load the audio for this clip. Check your connection, or start a new clip from the original file."));
     return () => { alive = false; };
   }, [project.audioId]);
 
@@ -141,10 +142,17 @@ function Editor({ project }: { project: Project }) {
   };
 
   const share = async () => {
-    const url = `${location.origin}/share/?id=${project.id}`;
-    try { await navigator.clipboard.writeText(url); } catch {}
-    setCopied(true); setTimeout(() => setCopied(false), 2000);
-    window.open(url, "_blank", "noopener");
+    // Open the tab first (browsers block pop-ups that wait on the network), then point it at the public link.
+    const tab = window.open("about:blank", "_blank");
+    try {
+      const url = await setShareLink(project.id);
+      try { await navigator.clipboard.writeText(url); } catch {}
+      setCopied(true); setTimeout(() => setCopied(false), 2000);
+      if (tab) tab.location.href = url;
+    } catch (e) {
+      tab?.close();
+      alert(e instanceof Error ? e.message : "Couldn’t create the share link. Check your connection and try again.");
+    }
   };
 
   // keyboard shortcuts
@@ -166,7 +174,9 @@ function Editor({ project }: { project: Project }) {
 
   const active = TABS.find((t) => t.id === tab)!;
   const meta = PANEL_META[tab];
-  const saving = Date.now() - project.updatedAt < 1200;
+  const sync = useStore((s) => s.sync);
+  const saving = sync === "saving";
+  const label = sync === "error" ? "Not saved — retrying" : saving ? "Saving…" : "Saved";
   const panelBody = <active.Panel project={project} update={update} t={player.t} seek={player.seek} buffer={buffer} />;
   const ratioControl = (
     <ChipGroup size="sm" mono label="Aspect ratio" value={project.ratio} onChange={(ratio) => update(() => ({ ratio }))}
@@ -183,7 +193,7 @@ function Editor({ project }: { project: Project }) {
           <div className="grid min-w-0 md:flex md:items-center md:gap-1">
             <input ref={titleRef} value={title} onChange={(e) => setTitle(e.target.value)} onBlur={() => title.trim() && updateProject(project.id, () => ({ title: title.trim() }))} onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
               aria-label="Clip title" className="w-full min-w-0 truncate rounded-md px-1.5 py-1 text-sm font-medium outline-none hover:bg-accent focus:bg-accent md:w-auto md:max-w-[260px]" style={{ fieldSizing: "content" } as React.CSSProperties} />
-            <span className="px-1.5 text-[11px] text-muted-foreground md:hidden">{saving ? "Saving…" : "Saved"}</span>
+            <span className="px-1.5 text-[11px] text-muted-foreground md:hidden">{label}</span>
           </div>
           <Dropdown>
             <DropdownTrigger className="hidden rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground md:block" aria-label="Clip options"><CaretDown size={14} /></DropdownTrigger>
@@ -195,8 +205,8 @@ function Editor({ project }: { project: Project }) {
               <DropdownItem destructive onSelect={() => { const shared = useStore.getState().projects.some((x) => x.id !== project.id && x.audioId === project.audioId); remove(project.id); if (!shared) deleteAudio(project.audioId); router.push("/home"); }}><Trash />Delete clip</DropdownItem>
             </DropdownContent>
           </Dropdown>
-          <span className="ml-1 hidden h-[22px] items-center gap-1 rounded-md bg-success-muted px-2 text-xs font-medium text-success md:inline-flex" role="status">
-            <Check size={12} weight="bold" />{saving ? "Saving…" : "Saved"}
+          <span className={cn("ml-1 hidden h-[22px] items-center gap-1 rounded-md px-2 text-xs font-medium md:inline-flex", sync === "error" ? "bg-destructive-muted text-destructive" : "bg-success-muted text-success")} role="status">
+            {sync === "error" ? <WarningCircle size={12} weight="bold" /> : <Check size={12} weight="bold" />}{label}
           </span>
         </div>
         <div className="hidden flex-1 items-center justify-center gap-1 md:flex">
@@ -205,9 +215,9 @@ function Editor({ project }: { project: Project }) {
         </div>
         <div className="flex items-center gap-2">
           <Button variant="ghost" className="hidden md:inline-flex" onClick={() => { setPreviewOpen(true); if (!player.playing) player.toggle(); }} disabled={!buffer}><Eye />Preview</Button>
-          <Tooltip content={copied ? "Link copied" : "Copy a preview link (works on this device)"}><Button variant="outline" className="hidden md:inline-flex" onClick={share}><LinkSimple />{copied ? "Copied" : "Share"}</Button></Tooltip>
+          <Tooltip content={copied ? "Link copied" : "Copy a public link anyone can open"}><Button variant="outline" className="hidden md:inline-flex" onClick={share}><LinkSimple />{copied ? "Copied" : "Share"}</Button></Tooltip>
           <Button size="sm" className="md:h-9 md:px-4" onClick={() => { player.pause(); setExportOpen(true); }} disabled={!buffer}><DownloadSimple />Export</Button>
-          <Link href="/settings/profile" className="hidden md:block" aria-label="Account"><Image src={user?.avatar || "/avatar-ada.jpg"} alt="" width={32} height={32} className="size-8 rounded-full object-cover" /></Link>
+          <Link href="/settings/profile" className="hidden md:block" aria-label="Account"><UserAvatar src={user?.avatar} name={user?.name} size={32} /></Link>
         </div>
       </header>
 

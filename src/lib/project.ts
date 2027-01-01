@@ -63,6 +63,7 @@ export async function projectFromBlob(blob: Blob, name: string, opts: Parameters
   const p = baseProject({ ...opts, title: name.replace(/\.[a-z0-9]+$/i, "").replace(/[-_]+/g, " ") });
   p.audioId = uid("a_");
   p.audioName = name;
+  p.episode = p.title; // real uploads use their own name, not the sample episode line
   p.duration = buffer.duration;
   p.thumbPeaks = computePeaks(buffer, 96);
   const end = Math.min(buffer.duration, 30);

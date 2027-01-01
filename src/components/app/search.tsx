@@ -27,7 +27,7 @@ export function SearchInput({ value, onChange, className, placeholder = "Search 
   );
 }
 
-/** Bell with recent export / failure events from this device. */
+/** Bell with recent export / failure events in this account. */
 export function NotificationsButton() {
   const projects = useStore((s) => s.projects);
   const events = projects

@@ -16,7 +16,7 @@ export default function BrandPage() {
   preview.captions.style = brand.captionStyle;
   return (
     <>
-      <PageHeader title="Brand kit" description="Applied to every new clip. Changes save automatically on this device." />
+      <PageHeader title="Brand kit" description="Applied to every new clip. Changes save to your account automatically." />
       <div className="grid items-start gap-6 lg:grid-cols-[1fr_360px]">
         <div className="grid gap-6">
           <Card>

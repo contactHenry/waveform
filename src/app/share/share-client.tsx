@@ -3,6 +3,10 @@ import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useStore } from "@/lib/store";
+import { loadSharedClip } from "@/lib/cloud";
+import type { BrandKit, Project } from "@/lib/types";
+
+const myBrandDefaults: BrandKit = { showName: "", handle: "", color: "#ff4f1a", font: "DM Sans", captionStyle: "karaoke" };
 import { getBuffer } from "@/lib/buffer-cache";
 import { computeEnvelope, computePeaks } from "@/lib/audio";
 import { FADE_IN, FADE_OUT } from "@/lib/export";
@@ -12,15 +16,27 @@ import { Logo, LogoMark } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { Play, Pause, LinkSimple, Check } from "@/components/icons";
 
-/** Public share page (Figma D18). In this preview it reads the clip from this device. */
+/** Public share page (Figma D18). Opens any clip its creator shared, on any device. */
 export function SharePage() {
   const id = useSearchParams().get("id") ?? "";
   const hydrated = useStore((s) => s.hydrated);
-  const project = useStore((s) => s.projects.find((p) => p.id === id));
-  const brand = useStore((s) => s.brand);
+  const own = useStore((s) => s.projects.find((p) => p.id === id));
+  const myBrand = useStore((s) => s.brand);
+  const myId = useStore((s) => s.user?.id);
+  // Someone else's clip (or the creator on another device): load it through its public link.
+  const [remote, setRemote] = React.useState<{ project: Project; ownerId: string; brand: Partial<BrandKit> } | null | "loading">("loading");
+  React.useEffect(() => {
+    if (!hydrated || own || !id) return;
+    let live = true;
+    loadSharedClip(id).then((r) => live && setRemote(r)).catch(() => live && setRemote(null));
+    return () => { live = false; };
+  }, [hydrated, own, id]);
+  const project = own ?? (remote && remote !== "loading" ? remote.project : undefined);
+  const ownerId = own ? myId : remote && remote !== "loading" ? remote.ownerId : undefined;
+  const brand: BrandKit = own ? myBrand : { ...myBrandDefaults, ...(remote && remote !== "loading" ? remote.brand : {}) };
   const [buffer, setBuffer] = React.useState<AudioBuffer | null>(null);
   const [copied, setCopied] = React.useState(false);
-  React.useEffect(() => { if (project) getBuffer(project.audioId).then(setBuffer).catch(() => {}); }, [project?.audioId]); // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => { if (project) getBuffer(project.audioId, ownerId).then(setBuffer).catch(() => {}); }, [project?.audioId, ownerId]); // eslint-disable-line react-hooks/exhaustive-deps
   const a = project?.audio ?? { fadeIn: true, fadeOut: true };
   const player = usePlayer(buffer, project?.trim.start ?? 0, project?.trim.end ?? 0, false, { in: a.fadeIn ? FADE_IN : 0, out: a.fadeOut ? FADE_OUT : 0 });
   const peaks = React.useMemo(() => (buffer && project ? computePeaks(buffer, 160, project.trim.start, project.trim.end) : undefined), [buffer, project]);
@@ -35,12 +51,12 @@ export function SharePage() {
       {children}
     </div>
   );
-  if (!hydrated) return shell(null);
+  if (!hydrated || (!own && remote === "loading" && !!id)) return shell(null);
   if (!project) return shell(
     <main className="mx-auto grid max-w-md place-items-center gap-3 px-6 py-24 text-center">
       <LogoMark size={40} />
-      <h1 className="text-xl font-semibold">This clip lives on another device</h1>
-      <p className="text-sm text-white/60">Share links in this preview only open in the browser that made the clip. Public links arrive with accounts.</p>
+      <h1 className="text-xl font-semibold">This clip isn’t available</h1>
+      <p className="text-sm text-white/60">The link may be wrong, or the creator turned it off.</p>
     </main>
   );
 

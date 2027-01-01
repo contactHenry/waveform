@@ -29,7 +29,7 @@ export function MomentPage() {
   const [previewing, setPreviewing] = React.useState<number | null>(null);
 
   React.useEffect(() => { if (project && !sel) setSel(project.trim); }, [project, sel]);
-  React.useEffect(() => { if (project) getBuffer(project.audioId).then(setBuffer).catch(() => setErr("The audio isn’t on this device anymore.")); }, [project?.audioId]); // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => { if (project) getBuffer(project.audioId).then(setBuffer).catch(() => setErr("We couldn’t load the audio. Check your connection and try again.")); }, [project?.audioId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const range = sel ?? { start: 0, end: 0 };
   const player = usePlayer(buffer, range.start, range.end, false);
@@ -37,7 +37,7 @@ export function MomentPage() {
   const zoomPeaks = React.useMemo(() => (buffer && sel ? computePeaks(buffer, 90, sel.start, sel.end) : []), [buffer, sel]);
 
   if (!ok) return <FullPageSpinner />;
-  if (!project || !sel) return <div className="grid min-h-dvh place-items-center text-sm text-muted-foreground">That clip isn’t on this device. <Link href="/home" className="underline">Back to home</Link></div>;
+  if (!project || !sel) return <div className="grid min-h-dvh place-items-center text-sm text-muted-foreground">We couldn’t find that clip in your account. <Link href="/home" className="underline">Back to home</Link></div>;
 
   const D = project.duration;
   const moments = project.moments ?? [];

@@ -20,7 +20,11 @@ interface Settings {
 
 interface State {
   hydrated: boolean;
-  user: { name: string; email: string; avatar: string; bio: string } | null;
+  user: { id: string; name: string; email: string; avatar: string; bio: string } | null;
+  /** Clip ids whose public share link is on. */
+  publicIds: string[];
+  /** Cloud save state, shown next to the editor title. */
+  sync: "saved" | "saving" | "error";
   onboarding: { done: boolean; contentType: string; platforms: PlatformId[]; template: TemplateId };
   brand: BrandKit;
   projects: Project[];
@@ -29,8 +33,12 @@ interface State {
   plan: Plan;
   settings: Settings;
   setHydrated: () => void;
-  signUp: (email: string, name?: string) => void;
-  signOut: () => void;
+  /** Replaces everything with the signed-in account loaded from the cloud. */
+  applyAccount: (a: Pick<State, "user" | "onboarding" | "brand" | "projects" | "exportsUsed" | "plan" | "settings" | "publicIds">) => void;
+  /** Clears the account from memory and this browser (used on sign-out). */
+  resetAccount: () => void;
+  setPublic: (id: string, on: boolean) => void;
+  setSync: (s: State["sync"]) => void;
   updateUser: (u: Partial<NonNullable<State["user"]>>) => void;
   setOnboarding: (o: Partial<State["onboarding"]>) => void;
   setBrand: (b: Partial<BrandKit>) => void;
@@ -52,36 +60,36 @@ const defaultNotifications = {
   product: { email: false, inapp: false },
 };
 
+const initialData = () => ({
+  user: null as State["user"],
+  publicIds: [] as string[],
+  sync: "saved" as State["sync"],
+  onboarding: { done: false, contentType: "podcast", platforms: ["tiktok", "instagram"], template: "signal" } as State["onboarding"],
+  brand: { showName: "", handle: "", color: "#ff4f1a", font: "DM Sans", captionStyle: "karaoke" } as BrandKit,
+  projects: [] as Project[],
+  exportsUsed: 0,
+  plan: FREE_PLAN as Plan,
+  settings: {
+    notifications: defaultNotifications,
+    quietHours: true,
+    connected: {},
+    rss: "",
+    language: "en-US",
+    timezone: "Africa/Lagos",
+    defaultRatio: "9:16",
+  } as Settings,
+});
+
 export const useStore = create<State>()(
   persist(
     (set, get) => ({
       hydrated: false,
-      user: null,
-      onboarding: { done: false, contentType: "podcast", platforms: ["tiktok", "instagram"], template: "signal" },
-      brand: { showName: "", handle: "", color: "#ff4f1a", font: "DM Sans", captionStyle: "karaoke" },
-      projects: [],
-      exportsUsed: 0,
-      plan: FREE_PLAN,
-      settings: {
-        notifications: defaultNotifications,
-        quietHours: true,
-        connected: {},
-        rss: "",
-        language: "en-US",
-        timezone: "Africa/Lagos",
-        defaultRatio: "9:16",
-      },
+      ...initialData(),
       setHydrated: () => set({ hydrated: true }),
-      signUp: (email, name) =>
-        set({
-          user: {
-            email,
-            name: name || email.split("@")[0].replace(/[._-]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
-            avatar: "/avatar-ada.jpg",
-            bio: "",
-          },
-        }),
-      signOut: () => set({ user: null }),
+      applyAccount: (a) => set(a),
+      resetAccount: () => set({ ...initialData() }),
+      setPublic: (id, on) => set((s) => ({ publicIds: on ? [...new Set([...s.publicIds, id])] : s.publicIds.filter((x) => x !== id) })),
+      setSync: (sync) => set({ sync }),
       updateUser: (u) => set((s) => ({ user: s.user ? { ...s.user, ...u } : s.user })),
       setOnboarding: (o) => set((s) => ({ onboarding: { ...s.onboarding, ...o } })),
       setBrand: (b) => set((s) => ({ brand: { ...s.brand, ...b } })),
@@ -105,8 +113,8 @@ export const useStore = create<State>()(
     }),
     {
       name: "waveform-v1",
-      partialize: ({ hydrated, ...rest }) => rest, // eslint-disable-line @typescript-eslint/no-unused-vars
-      onRehydrateStorage: () => (state) => state?.setHydrated(),
+      partialize: ({ hydrated, sync, ...rest }) => rest, // eslint-disable-line @typescript-eslint/no-unused-vars
+      // `hydrated` means "the signed-in account is known"; AccountProvider sets it once Supabase answers.
     }
   )
 );

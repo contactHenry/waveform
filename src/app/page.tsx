@@ -38,7 +38,7 @@ export default function Landing() {
             <Button asChild size="xl" variant="outline"><Link href="/login">I have an account</Link></Button>
           </div>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3 pt-2 text-sm text-muted-foreground">
-            <span className="flex items-center gap-2"><LockSimple size={16} />Audio never leaves your device</span>
+            <span className="flex items-center gap-2"><LockSimple size={16} />Private by default — you choose what to share</span>
             <span className="flex items-center gap-2"><Lightning size={16} />Upload to post in about two minutes</span>
           </div>
         </div>

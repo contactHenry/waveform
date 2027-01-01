@@ -42,17 +42,17 @@ export function ProcessingPage() {
         setPhase(3); await tick();
         router.replace(`/clip/moment?id=${project.id}`);
       } catch {
-        setErr("The audio for this clip isn’t on this device anymore. Start a new clip from the original file.");
+        setErr("We couldn’t load the audio for this clip. Check your connection, or start a new clip from the original file.");
       }
     })();
   }, [project, router, updateProject]);
 
   if (!ok) return <FullPageSpinner />;
-  if (!project) return <div className="grid min-h-dvh place-items-center text-sm text-muted-foreground">That clip isn’t on this device. <Link href="/home" className="underline">Back to home</Link></div>;
+  if (!project) return <div className="grid min-h-dvh place-items-center text-sm text-muted-foreground">We couldn’t find that clip in your account. <Link href="/home" className="underline">Back to home</Link></div>;
 
   const st = (n: number): StepState => (phase > n ? "done" : phase === n ? "active" : "waiting");
   const steps: { title: string; hint: string; state: StepState; icon: typeof Check; bar?: boolean }[] = [
-    { title: "Saved on this device", hint: `${project.audioName} · stays in your browser`, state: "done", icon: Check },
+    { title: "Saved to your account", hint: `${project.audioName} · private to you`, state: "done", icon: Check },
     { title: "Analyzing audio", hint: phase >= 1 ? `Average level ${project.loudness ?? "—"} dBFS · ${formatTime(project.duration)} long` : "Measuring loudness and pauses", state: phase >= 1 ? "done" : "active", icon: Waveform },
     { title: "Finding best moments", hint: phase >= 3 ? `${useStore.getState().projects.find((p) => p.id === id)?.moments?.length ?? 0} suggestions ready` : "Scoring lively, steady stretches", state: st(2), icon: Clock, bar: phase === 2 },
     { title: "Transcript", hint: "Automatic transcripts are coming — paste yours in Captions", state: "skipped", icon: Subtitles },

@@ -1,7 +1,6 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { useStore } from "@/lib/store";
 import { PageHeader } from "@/components/app/sidebar";
 import { Dropzone } from "@/components/app/dropzone";
@@ -148,7 +147,6 @@ function FirstRun({ header }: { header: React.ReactNode }) {
           })}
         </div>
       </section>
-      <Image src="/avatar-ada.jpg" alt="" width={1} height={1} className="hidden" />
     </>
   );
 }

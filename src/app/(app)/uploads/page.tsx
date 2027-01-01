@@ -21,7 +21,7 @@ export default function UploadsPage() {
   );
   return (
     <>
-      <PageHeader title="Uploads" description="Source audio on this device. One upload can become many clips." />
+      <PageHeader title="Uploads" description="Source audio saved to your account. One upload can become many clips." />
       <Dropzone compact />
       {sources.length ? (
         <Card className="divide-y overflow-hidden">

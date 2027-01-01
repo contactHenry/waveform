@@ -1,7 +1,6 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { useParams, useRouter } from "next/navigation";
 import { useStore, FREE_EXPORTS } from "@/lib/store";
 import { PageHeader } from "@/components/app/sidebar";
@@ -13,6 +12,9 @@ import { Dialog, DialogContent, DialogClose, DialogTrigger } from "@/components/
 import { Check, Clock, LinkSimple, LockSimple, Trash, UploadSimple, Sparkle } from "@/components/icons";
 import { PLATFORMS, PlatformTile, type PlatformId } from "@/components/brand/platform-icons";
 import { imageFileToDataUrl } from "@/lib/image";
+import { UserAvatar } from "@/components/app/user-avatar";
+import { supabase, authRedirect } from "@/lib/supabase";
+import { deleteMyAccount } from "@/lib/account";
 import { cn } from "@/lib/utils";
 import type { Ratio } from "@/lib/types";
 
@@ -62,30 +64,43 @@ function Profile() {
   const updateUser = useStore((s) => s.updateUser);
   const setBrand = useStore((s) => s.setBrand);
   const setSettings = useStore((s) => s.setSettings);
-  const signOut = useStore((s) => s.signOut);
+  const [note, setNote] = React.useState<string | null>(null);
+  const [deleting, setDeleting] = React.useState(false);
+  const [deleteErr, setDeleteErr] = React.useState<string | null>(null);
   const [form, setForm] = React.useState({ name: user.name, email: user.email, bio: user.bio, showName: brand.showName, handle: brand.handle });
   const [saved, setSaved] = React.useState(false);
   const fileRef = React.useRef<HTMLInputElement>(null);
   const dirty = form.name !== user.name || form.email !== user.email || form.bio !== user.bio || form.showName !== brand.showName || form.handle !== brand.handle;
   const emailOk = /^\S+@\S+\.\S+$/.test(form.email);
-  const save = () => {
-    updateUser({ name: form.name.trim() || user.name, email: form.email, bio: form.bio });
+  const save = async () => {
+    setNote(null);
+    updateUser({ name: form.name.trim() || user.name, bio: form.bio });
     setBrand({ showName: form.showName, handle: form.handle });
+    if (form.email.trim().toLowerCase() !== user.email.toLowerCase()) {
+      // Supabase emails a confirmation link to the new address; the email changes once it's opened.
+      const { error } = await supabase.auth.updateUser({ email: form.email.trim() }, { emailRedirectTo: authRedirect("/settings/profile/") });
+      setNote(error ? `Couldn’t change your email: ${error.message}` : `Check ${form.email.trim()} for a link to confirm your new email. Until then you’ll keep logging in with ${user.email}.`);
+      setForm((f) => ({ ...f, email: user.email }));
+    }
     setSaved(true); setTimeout(() => setSaved(false), 2200);
+  };
+  const sendReset = async () => {
+    const { error } = await supabase.auth.resetPasswordForEmail(user.email, { redirectTo: authRedirect("/reset-password/") });
+    setNote(error ? `Couldn’t send the email: ${error.message}` : `We sent a link to ${user.email} to choose a new password.`);
   };
   return (
     <div className="grid gap-6">
       <Card>
         <CardHeader title="Public profile" description="Shown on shared review links and in the audiogram footer." />
         <div className="flex items-center gap-5 px-6 pb-5">
-          <Image src={user.avatar} alt="" width={72} height={72} unoptimized className="size-[72px] rounded-full object-cover" />
+          <UserAvatar src={user.avatar} name={user.name} size={72} />
           <div className="grid gap-1.5">
             <span className="text-sm font-medium">Profile photo</span>
             <span className="text-[13px] text-muted-foreground">JPG or PNG, at least 400 × 400 px.</span>
             <div className="flex gap-2">
               <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) updateUser({ avatar: await imageFileToDataUrl(f, 320) }); }} />
               <Button variant="outline" size="sm" onClick={() => fileRef.current?.click()}><UploadSimple />Upload new</Button>
-              <Button variant="ghost" size="sm" onClick={() => updateUser({ avatar: "/avatar-ada.jpg" })}>Reset</Button>
+              <Button variant="ghost" size="sm" onClick={() => updateUser({ avatar: "" })} disabled={!user.avatar}>Remove</Button>
             </div>
           </div>
         </div>
@@ -94,7 +109,7 @@ function Profile() {
             <Field label="Full name" htmlFor="name"><Input id="name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
             <Field label="Show name" htmlFor="sn"><Input id="sn" value={form.showName} onChange={(e) => setForm({ ...form, showName: e.target.value })} placeholder="The Long Signal" /></Field>
             <Field label="Handle" htmlFor="h" helper="Used in captions and the audiogram footer."><Input id="h" value={form.handle} onChange={(e) => setForm({ ...form, handle: e.target.value })} placeholder="@longsignal" /></Field>
-            <Field label="Email" htmlFor="em" error={emailOk ? undefined : "Enter a valid email, like you@show.fm"} helper="Export receipts are sent here."><Input id="em" type="email" aria-invalid={!emailOk} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Field>
+            <Field label="Email" htmlFor="em" error={emailOk ? undefined : "Enter a valid email, like you@show.fm"} helper="Used to log in. Changing it sends a confirmation link to the new address."><Input id="em" type="email" aria-invalid={!emailOk} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Field>
           </div>
           <Field label="Bio" htmlFor="bio"><Textarea id="bio" value={form.bio} onChange={(e) => setForm({ ...form, bio: e.target.value })} placeholder="What’s your show about?" /></Field>
         </div>
@@ -111,14 +126,24 @@ function Profile() {
           <NativeSelect className="w-60" value={settings.timezone} onChange={(e) => setSettings({ timezone: e.target.value })}><option value="Africa/Lagos">(GMT+1) Lagos</option><option value="Europe/London">(GMT+0) London</option><option value="America/New_York">(GMT−5) New York</option><option value="America/Los_Angeles">(GMT−8) Los Angeles</option></NativeSelect>
         </Row>
       </Card>
+      <Card>
+        <CardHeader title="Password" description="We’ll email you a secure link to choose a new password." />
+        <div className="flex items-center gap-3 px-6 pb-5"><Button variant="outline" size="sm" onClick={sendReset}><LockSimple />Send password reset link</Button></div>
+      </Card>
+      {note && <p className="rounded-lg border bg-muted px-4 py-3 text-sm" role="status">{note}</p>}
       <div className="flex items-center gap-6 rounded-xl border bg-card px-6 py-5">
-        <div className="grid flex-1 gap-0.5"><span className="text-sm font-medium">Delete account</span><span className="text-[13px] text-muted-foreground">Permanently removes your projects, uploads and brand kit from this device. This can’t be undone.</span></div>
+        <div className="grid flex-1 gap-0.5"><span className="text-sm font-medium">Delete account</span><span className="text-[13px] text-muted-foreground">Permanently deletes your account, clips, uploaded audio, exports and brand kit. This can’t be undone.</span></div>
         <Dialog>
           <DialogTrigger asChild><Button variant="destructive" size="sm"><Trash />Delete account</Button></DialogTrigger>
-          <DialogContent title="Delete your account?" description="All projects, uploads and your brand kit on this device will be removed.">
+          <DialogContent title="Delete your account?" description="Your account, every clip, all uploaded audio and exports, and your brand kit will be deleted for good. Share links stop working.">
             <div className="flex justify-end gap-2">
+              {deleteErr && <p className="mr-auto self-center text-sm text-destructive" role="alert">{deleteErr}</p>}
               <DialogClose asChild><Button variant="outline">Keep my account</Button></DialogClose>
-              <Button variant="destructive" onClick={async () => { const { clear } = await import("idb-keyval"); await clear(); localStorage.removeItem("waveform-v1"); signOut(); router.push("/"); location.reload(); }}>Delete everything</Button>
+              <Button variant="destructive" disabled={deleting} onClick={async () => {
+                setDeleting(true); setDeleteErr(null);
+                try { await deleteMyAccount(); router.push("/"); }
+                catch (e) { setDeleteErr(e instanceof Error ? e.message : "Couldn’t delete your account. Try again."); setDeleting(false); }
+              }}>{deleting ? "Deleting…" : "Delete everything"}</Button>
             </div>
           </DialogContent>
         </Dialog>

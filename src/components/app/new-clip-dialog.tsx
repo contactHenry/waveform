@@ -53,7 +53,7 @@ export function NewClipDialog({ open, onOpenChange, initialTab, initialFile }: {
       await create(file.blob, file.name, file.buffer, moments);
       onOpenChange(false);
     } catch (e) {
-      setFile({ k: "error", name: file.name, size: file.size, msg: (e as Error).message || "Couldn’t save the audio on this device." });
+      setFile({ k: "error", name: file.name, size: file.size, msg: (e as Error).message || "Couldn’t save the audio. Check your connection and storage space." });
     } finally { setSubmitting(false); }
   };
 

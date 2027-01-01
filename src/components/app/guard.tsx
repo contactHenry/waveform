@@ -3,7 +3,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { useStore } from "@/lib/store";
 
-/** Client-only guard: the preview keeps the account on this device. */
+/** Client-only guard: waits for the Supabase session, then sends signed-out visitors to sign up. */
 export function useGuard(opts: { needOnboarding?: boolean } = { needOnboarding: true }) {
   const router = useRouter();
   const hydrated = useStore((s) => s.hydrated);

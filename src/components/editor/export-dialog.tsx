@@ -179,7 +179,7 @@ export function ExportDialog({ open, onOpenChange, project, buffer }: { open: bo
                     </div>
                     <Progress value={j.p} label={`${j.ratio} progress`} />
                     <span className="font-mono text-[11px] text-muted-foreground">
-                      {j.state === "queued" ? "Queued · starts next" : j.state === "ready" ? "Saved on this device" : j.state === "failed" ? j.msg : `${Math.round(j.p * 100)}%${eta !== null ? ` · ~${eta}s left` : ""}`}
+                      {j.state === "queued" ? "Queued · starts next" : j.state === "ready" ? "Saved to your account" : j.state === "failed" ? j.msg : `${Math.round(j.p * 100)}%${eta !== null ? ` · ~${eta}s left` : ""}`}
                     </span>
                   </div>
                 </div>

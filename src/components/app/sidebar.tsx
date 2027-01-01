@@ -1,6 +1,7 @@
 "use client";
+import { UserAvatar } from "./user-avatar";
+import { signOut } from "@/lib/account";
 import Link from "next/link";
-import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
@@ -23,7 +24,7 @@ export function AppSidebar() {
   const router = useRouter();
   const user = useStore((s) => s.user);
   const used = useStore((s) => s.exportsUsed);
-  const signOut = useStore((s) => s.signOut);
+  
   const { open } = useNewClip();
   const pct = Math.min(100, (used / FREE_EXPORTS) * 100);
 
@@ -66,7 +67,7 @@ export function AppSidebar() {
       </div>
       <Dropdown>
         <DropdownTrigger className="flex items-center gap-3 rounded-md p-2 text-left transition-colors hover:bg-sidebar-accent">
-          <Image src={user?.avatar || "/avatar-ada.jpg"} alt="" width={36} height={36} className="size-9 rounded-full object-cover" />
+          <UserAvatar src={user?.avatar} name={user?.name} size={36} />
           <span className="grid min-w-0 flex-1">
             <span className="truncate text-sm font-medium">{user?.name}</span>
             <span className="truncate text-xs text-muted-foreground">{user?.email}</span>
@@ -77,7 +78,7 @@ export function AppSidebar() {
           <DropdownItem onSelect={() => router.push("/settings/profile")}><Gear />Settings</DropdownItem>
           <DropdownItem onSelect={() => router.push("/settings/billing")}><CreditCard />Plan & billing</DropdownItem>
           <DropdownSeparator />
-          <DropdownItem onSelect={() => { signOut(); router.push("/"); }}><SignOut />Sign out</DropdownItem>
+          <DropdownItem onSelect={() => { router.push("/"); void signOut(); }}><SignOut />Sign out</DropdownItem>
         </DropdownContent>
       </Dropdown>
     </aside>
@@ -94,7 +95,7 @@ export function PageHeader({ title, description, actions, mobileAvatar }: { titl
       </div>
       {actions && <div className="hidden items-center gap-2 md:flex">{actions}</div>}
       {mobileAvatar !== undefined && (
-        <Link href="/settings/profile" className="md:hidden" aria-label="Account"><Image src={mobileAvatar || "/avatar-ada.jpg"} alt="" width={32} height={32} className="size-8 rounded-full object-cover" /></Link>
+        <Link href="/settings/profile" className="md:hidden" aria-label="Account"><UserAvatar src={mobileAvatar} name={useStore.getState().user?.name} size={32} /></Link>
       )}
     </header>
   );

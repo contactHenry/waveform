@@ -4,13 +4,14 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useStore } from "@/lib/store";
 import { loadExport } from "@/lib/audio-db";
+import { setShareLink } from "@/lib/account";
 import { postCaption } from "@/lib/srt";
 import { useGuard, FullPageSpinner } from "@/components/app/guard";
 import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { Badge, Card } from "@/components/ui/misc";
 import { Tooltip } from "@/components/ui/tooltip";
-import { Check, Copy, DownloadSimple, House, ArrowsClockwise, Sparkle, X, CaretLeft, ArrowSquareOut } from "@/components/icons";
+import { Check, Copy, DownloadSimple, House, ArrowsClockwise, Sparkle, X, CaretLeft, ArrowSquareOut, LinkSimple } from "@/components/icons";
 import { downloadBlob } from "@/lib/export";
 import { cn, formatTime } from "@/lib/utils";
 
@@ -23,6 +24,9 @@ export function ReadyPage() {
   const ids = (params.get("e") ?? "").split(",").filter(Boolean);
   const project = useStore((s) => s.projects.find((p) => p.id === id));
   const brand = useStore((s) => s.brand);
+  const isPublic = useStore((s) => s.publicIds.includes(id));
+  const [sharing, setSharing] = React.useState(false);
+  const [shareErr, setShareErr] = React.useState<string | null>(null);
   const [blobs, setBlobs] = React.useState<Record<string, Blob | null>>({});
   const [variant, setVariant] = React.useState(0);
   const [copied, setCopied] = React.useState<string | null>(null);
@@ -37,9 +41,15 @@ export function ReadyPage() {
   const urls = React.useMemo(() => Object.fromEntries(Object.entries(blobs).map(([k, b]) => [k, b ? URL.createObjectURL(b) : null])), [blobs]);
 
   if (!ok) return <FullPageSpinner />;
-  if (!project) return <div className="grid min-h-dvh place-items-center text-sm text-muted-foreground">That clip isn’t on this device. <Link href="/home" className="underline">Back to home</Link></div>;
+  if (!project) return <div className="grid min-h-dvh place-items-center text-sm text-muted-foreground">We couldn’t find that clip in your account. <Link href="/home" className="underline">Back to home</Link></div>;
 
   const shareUrl = typeof window !== "undefined" ? `${location.origin}/share/?id=${project.id}` : "";
+  const toggleShare = async (on: boolean) => {
+    setSharing(true); setShareErr(null);
+    try { const url = await setShareLink(project.id, on); if (on) await copy(url, "link"); }
+    catch (e) { setShareErr(e instanceof Error ? e.message : "Couldn’t update the share link."); }
+    setSharing(false);
+  };
   const caption = postCaption(project, brand.showName, variant);
   const copy = async (text: string, key: string) => { try { await navigator.clipboard.writeText(text); } catch {} setCopied(key); setTimeout(() => setCopied(null), 1800); };
   const others = (project.moments ?? []).filter((m) => Math.abs(m.start - project.trim.start) > 1).length;
@@ -68,7 +78,7 @@ export function ReadyPage() {
               <div key={e.id} className={cn("grid gap-2", e.ratio === "9:16" ? "w-[180px]" : e.ratio === "1:1" ? "w-[180px]" : "w-full max-w-[360px]")}>
                 <div className={cn("overflow-hidden rounded-lg bg-[#111113]", e.ratio === "9:16" ? "aspect-[9/16]" : e.ratio === "1:1" ? "aspect-square" : "aspect-video")}>
                   {urls[e.id] ? <video src={urls[e.id]!} controls playsInline className="size-full object-contain" aria-label={`${e.ratio} video`} />
-                    : <div className="grid size-full place-items-center px-3 text-center text-xs text-white/60">{blobs[e.id] === null ? "This file isn’t on this device anymore — export again from the editor." : "Loading…"}</div>}
+                    : <div className="grid size-full place-items-center px-3 text-center text-xs text-white/60">{blobs[e.id] === null ? "This file is no longer saved — export again from the editor." : "Loading…"}</div>}
                 </div>
                 <span className="font-mono text-[11px] text-muted-foreground">{e.ratio} · {e.width ?? "—"}×{e.height ?? "—"} · {(e.size / 1024 / 1024).toFixed(1)} MB</span>
                 <Button disabled={!blobs[e.id]} onClick={() => blobs[e.id] && downloadBlob(blobs[e.id]!, nameFor(e))}><DownloadSimple /><span className="md:hidden">Save video</span><span className="hidden md:inline">Download MP4</span></Button>
@@ -81,12 +91,18 @@ export function ReadyPage() {
         <section className="grid content-start gap-4">
           <Card className="grid gap-3 p-5">
             <h2 className="text-base font-semibold">Share link</h2>
-            <div className="flex gap-2">
-              <code className="flex h-9 min-w-0 flex-1 items-center truncate rounded-md bg-muted px-3 font-mono text-[13px]">{shareUrl.replace(/^https?:\/\//, "")}</code>
-              <Button variant="outline" onClick={() => copy(shareUrl, "link")}>{copied === "link" ? <Check /> : <Copy />}{copied === "link" ? "Copied" : "Copy"}</Button>
-              <Tooltip content="Open the share page"><Button variant="ghost" size="icon" asChild><a href={shareUrl} target="_blank" rel="noopener" aria-label="Open share page"><ArrowSquareOut /></a></Button></Tooltip>
-            </div>
-            <p className="text-xs text-muted-foreground">A public page with a player and a “Listen to full episode” link. In this preview it only opens on this device — public hosting arrives with accounts.</p>
+            {isPublic ? (<>
+              <div className="flex gap-2">
+                <code className="flex h-9 min-w-0 flex-1 items-center truncate rounded-md bg-muted px-3 font-mono text-[13px]">{shareUrl.replace(/^https?:\/\//, "")}</code>
+                <Button variant="outline" onClick={() => copy(shareUrl, "link")}>{copied === "link" ? <Check /> : <Copy />}{copied === "link" ? "Copied" : "Copy"}</Button>
+                <Tooltip content="Open the share page"><Button variant="ghost" size="icon" asChild><a href={shareUrl} target="_blank" rel="noopener" aria-label="Open share page"><ArrowSquareOut /></a></Button></Tooltip>
+              </div>
+              <p className="text-xs text-muted-foreground">Anyone with the link can play this clip, on any device. <button className="underline underline-offset-4 hover:text-foreground disabled:opacity-50" disabled={sharing} onClick={() => toggleShare(false)}>Turn off link</button></p>
+            </>) : (<>
+              <p className="text-sm text-muted-foreground">Create a public page with a player for this clip. Only people with the link can open it, and you can turn it off any time.</p>
+              <Button className="w-fit" disabled={sharing} onClick={() => toggleShare(true)}><LinkSimple />{sharing ? "Creating link…" : "Create share link"}</Button>
+            </>)}
+            {shareErr && <p className="text-xs text-destructive" role="alert">{shareErr}</p>}
           </Card>
           <Card className="grid gap-3 p-5">
             <div className="flex items-center justify-between">
